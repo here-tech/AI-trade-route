@@ -1,0 +1,11 @@
+{
+  #"default_provider": "dashscope",
+  #"default_model": "qwen-turbo",
+  "default_provider": "deepseek-r1",
+  "default_model": "deepseek-api",
+  "enable_cost_tracking": false,
+  #"cost_alert_threshold": 100.0,
+  #"currency_preference": "CNY",
+  "auto_save_usage": false,
+  #"max_usage_records": 10000
+}

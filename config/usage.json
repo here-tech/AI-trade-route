@@ -1,0 +1,222 @@
+[
+  {
+    "timestamp": "2025-07-04T18:08:16.761246",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_b335733d_20250704_180008",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-04T18:33:22.186968",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_080acbb8_20250704_182513",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-04T19:17:03.653894",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_2d366e1e_20250704_190832",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-04T20:18:22.209288",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_7d6c80bc_20250704_201339",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-06T19:29:12.949610",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_9efbc840_20250706_192403",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-06T19:36:22.068662",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_2a97da99_20250706_193116",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-22T19:23:32.890502",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_8b99d9f1_20250722_191354",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-26T13:09:23.851793",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_058df603_20250726_125925",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-27T15:20:06.378034",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_f844cb32_20250727_150950",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-31T12:46:48.577929",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_19b2db27_20250731_123703",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-07-31T16:57:07.264406",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_cf5a1fc4_20250731_164724",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-09-23T16:15:43.438274",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 16000,
+    "output_tokens": 8000,
+    "cost": 0.16,
+    "session_id": "analysis_9b4808e2_20250923_155842",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-09-25T14:08:48.772326",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_84a21ea3_20250925_135731",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-09-30T19:26:34.928026",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_35a925fc_20250930_191643",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-09-30T19:41:02.632490",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_acc7d7c9_20250930_192915",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-10-16T18:59:00.258317",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_7935d3d2_20251016_184744",
+    "analysis_type": "数字货币_analysis"
+  },
+  {
+    "timestamp": "2025-10-16T19:17:30.173842",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_4ff44782_20251016_190742",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-10-17T21:48:32.107210",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_11733609_20251017_214013",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-10-17T22:24:31.254771",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_6ff68d96_20251017_221625",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-11-03T11:18:39.920960",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_3f2c5d0e_20251103_110724",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-11-04T15:05:30.747819",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_b577d1a7_20251104_145543",
+    "analysis_type": "A股_analysis"
+  },
+  {
+    "timestamp": "2025-12-30T11:17:56.093885",
+    "provider": "dashscope",
+    "model_name": "qwen-plus-latest",
+    "input_tokens": 8000,
+    "output_tokens": 4000,
+    "cost": 0.08,
+    "session_id": "analysis_9e4d45ab_20251230_110606",
+    "analysis_type": "A股_analysis"
+  }
+]

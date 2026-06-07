@@ -1,0 +1,61 @@
+# Python环境和缓存
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# 环境变量文件 (包含敏感API密钥)
+.env
+.env.local
+.env.*.local
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 项目特定目录
+src/
+eval_results/
+eval_data/
+results/
+logs/
+temp/
+trials/
+
+# 数据缓存
+tradingagents/dataflows/data_cache/
+
+# 测试文件 (含API密钥引用)
+tests/
+test_*.py
+
+# API示例 (含API密钥引用)
+examples/dashscope/
+examples/config_management_demo.py
+
+# IDE和编辑器文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 测试和覆盖率报告
+.coverage
+.pytest_cache/
+htmlcov/
+
+# 文档构建
+docs/_build/
+site/
+
+# 临时/垃圾文件
+-H
+-d
+messages_
+model_
+temperature_
+uv.lock
