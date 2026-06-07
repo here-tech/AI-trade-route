@@ -1,4 +1,4 @@
-# aⁿ AI trading route — 多智能体股票交易分析平台
+# aⁿ AI trading route — 多智能体交易分析平台
 
 基于 LangGraph 的多智能体大语言模型金融交易决策框架，支持 A 股 / 港股 / 美股分析。
 
