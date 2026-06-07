@@ -1,10 +1,11 @@
-"""
+""
 股票分析执行工具
 """
 
 import sys
 import os
 import uuid
+import json
 from pathlib import Path
 from datetime import datetime
 from dotenv import load_dotenv
@@ -24,6 +25,38 @@ except ImportError:
     TOKEN_TRACKING_ENABLED = False
     print("⚠️ Token跟踪功能未启用")
 
+
+# 工作流状态追踪（web/utils 目录不在 sys.path，需手动添加）
+_web_utils_dir = str(Path(__file__).parent)
+if _web_utils_dir not in sys.path:
+    sys.path.insert(0, _web_utils_dir)
+try:
+    from workflow_state import init_state, set_node_active, set_node_completed, set_status, identify_node_from_message
+    _WF_STATE_ENABLED = True
+except ImportError:
+    _WF_STATE_ENABLED = False
+
+
+def load_agent_models():
+    """加载 per-agent 模型配置（从 agent_models.json）"""
+    config_path = Path(__file__).parent.parent.parent / "config" / "agent_models.json"
+    if config_path.exists():
+        with open(config_path) as f:
+            return json.load(f)
+    return {
+        "agents": {},
+        "default_provider": "deepseek",
+        "default_model": "deepseek-chat",
+    }
+
+def load_framework_config():
+    config_path = Path(__file__).parent.parent.parent / "config" / "framework_config.json"
+    if config_path.exists():
+        with open(config_path) as f:
+            return json.load(f)
+    return {"max_debate_rounds":2,"max_risk_discuss_rounds":2,"memory_enabled":True,"max_analyst_retries":3,"max_recur_limit":200,"reflection_enabled":True}
+
+
 def extract_risk_assessment(state):
     """从分析状态中提取风险评估数据"""
     try:
@@ -37,8 +70,7 @@ def extract_risk_assessment(state):
         safe_analysis = risk_debate_state.get('safe_history', '').strip()
         neutral_analysis = risk_debate_state.get('neutral_history', '').strip()
         judge_decision = risk_debate_state.get('judge_decision', '').strip()
-        
-        # 调试信息
+
         print(f"🔍 [DEBUG] 风险分析师观点提取:")
         print(f"  激进分析师: {'有内容' if risky_analysis else '无内容'}")
         print(f"  保守分析师: {'有内容' if safe_analysis else '无内容'}")
@@ -50,13 +82,13 @@ def extract_risk_assessment(state):
 ## ⚠️ 风险评估报告
 
 ### 🔴 激进风险分析师观点
-{risky_analysis if risky_analysis else '暂无激进风险分析 - 可能由于分析轮次限制导致该分析师未发言'}
+{risky_analysis if risky_analysis else '暂无激进风险分析'}
 
 ### 🟡 中性风险分析师观点
-{neutral_analysis if neutral_analysis else '暂无中性风险分析 - 可能由于分析轮次限制导致该分析师未发言'}
+{neutral_analysis if neutral_analysis else '暂无中性风险分析'}
 
 ### 🟢 保守风险分析师观点
-{safe_analysis if safe_analysis else '暂无保守风险分析 - 可能由于分析轮次限制导致该分析师未发言'}
+{safe_analysis if safe_analysis else '暂无保守风险分析'}
 
 ### 🏛️ 风险管理委员会最终决议
 {judge_decision if judge_decision else '暂无风险管理决议'}
@@ -71,7 +103,9 @@ def extract_risk_assessment(state):
         print(f"提取风险评估数据时出错: {e}")
         return f"风险评估提取失败: {str(e)}"
 
-def run_stock_analysis(stock_symbol, analysis_date, analysts, research_depth, llm_provider, llm_model, market_type="美股", progress_callback=None):
+
+def run_stock_analysis(stock_symbol, analysis_date, analysts, research_depth,
+                       llm_provider, llm_model, market_type="美股", progress_callback=None):
     """执行股票分析
 
     Args:
@@ -79,76 +113,73 @@ def run_stock_analysis(stock_symbol, analysis_date, analysts, research_depth, ll
         analysis_date: 分析日期
         analysts: 分析师列表
         research_depth: 研究深度
-        llm_provider: LLM提供商 (dashscope/google)
-        llm_model: 大模型名称
-        progress_callback: 进度回调函数，用于更新UI状态
+        llm_provider: LLM提供商 (保留兼容性，实际从 agent_models.json 读取)
+        llm_model: 大模型名称 (保留兼容性)
+        market_type: 市场类型
+        progress_callback: 进度回调函数
     """
 
     def update_progress(message, step=None, total_steps=None):
         """更新进度"""
         if progress_callback:
-            progress_callback(message, step, total_steps)
+            progress_callback(message)
         print(f"[进度] {message}")
+        # 更新工作流状态（供监控页面轮询）
+        if _WF_STATE_ENABLED:
+            node_id = identify_node_from_message(message)
+            if node_id:
+                set_node_active(node_id)
+                print(f"[WF_STATE] 节点激活: {node_id} | 消息: {message[:60]}")
+            # DEBUG: 非节点消息也打印，确认 call 触发
+            if '[进度]' not in message:
+                print(f"[WF_STATE] 非节点消息被忽略: {message[:80]}")
 
     update_progress("开始股票分析...")
 
     # 生成会话ID用于Token跟踪
     session_id = f"analysis_{uuid.uuid4().hex[:8]}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
-    # 估算Token使用（用于成本预估）
-    if TOKEN_TRACKING_ENABLED:
-        estimated_input = 2000 * len(analysts)  # 估算每个分析师2000个输入token
-        estimated_output = 1000 * len(analysts)  # 估算每个分析师1000个输出token
-        estimated_cost = token_tracker.estimate_cost(llm_provider, llm_model, estimated_input, estimated_output)
+    # 初始化工作流状态
+    if _WF_STATE_ENABLED:
+        init_state(session_id, stock_symbol)
 
+    # 估算Token使用
+    if TOKEN_TRACKING_ENABLED:
+        estimated_input = 2000 * len(analysts)
+        estimated_output = 1000 * len(analysts)
+        estimated_cost = token_tracker.estimate_cost(llm_provider, llm_model, estimated_input, estimated_output)
         update_progress(f"预估分析成本: ¥{estimated_cost:.4f}")
 
     # 验证环境变量
     update_progress("检查环境变量配置...")
-    dashscope_key = os.getenv("DEEPSEEK_API_KEY")
+    deepseek_key = os.getenv("DEEPSEEK_API_KEY")
     finnhub_key = os.getenv("FINNHUB_API_KEY")
     print(f"环境变量检查:")
-    print(f"  DEEPSEEK_API_KEY: {'已设置' if dashscope_key else '未设置'}")
+    print(f"  DEEPSEEK_API_KEY: {'已设置' if deepseek_key else '未设置'}")
     print(f"  FINNHUB_API_KEY: {'已设置' if finnhub_key else '未设置'}")
-
-    # if not dashscope_key:
-    #     raise ValueError("DEEPSEEK_API_KEY 环境变量未设置")
-    # if not finnhub_key:
-    #     raise ValueError("FINNHUB_API_KEY 环境变量未设置")
 
     update_progress("环境变量验证通过")
 
     try:
-        # 导入必要的模块
         from tradingagents.graph.trading_graph import TradingAgentsGraph
         from tradingagents.default_config import DEFAULT_CONFIG
-        from tradingagents.config.config_manager import ConfigManager
 
         # 创建配置
         update_progress("配置分析参数...")
         config = DEFAULT_CONFIG.copy()
+        fw_config = load_framework_config()
+        for k, v in fw_config.items():
+            if k in config:
+                config[k] = v
+        # 研究深度映射到辩论/风险讨论轮数
+        # research_depth: 1→1轮, 2→2轮, 3→3轮, 4→4轮, 5→5轮
+        depth_to_rounds = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
+        config["max_debate_rounds"] = depth_to_rounds.get(research_depth, 2)
+        config["max_risk_discuss_rounds"] = depth_to_rounds.get(research_depth, 2)
+        print(f"[配置] 研究深度={research_depth} → 辩论轮数={config['max_debate_rounds']}, 风险讨论轮数={config['max_risk_discuss_rounds']}")
         config["llm_provider"] = llm_provider
-        config["deep_think_llm"] = llm_model
-        config["quick_think_llm"] = llm_model
-
-        # 根据LLM提供商设置不同的配置
-        if llm_provider == "deepseek":
-            # 从配置文件读取DeepSeek配置，不使用硬编码
-            try:
-                config_manager = ConfigManager()
-                models = config_manager.load_models()
-                deepseek_config = next((m for m in models 
-                    if m.provider == 'deepseek-r1' and m.enabled), None)
-                
-                if deepseek_config:
-                    config["backend_url"] = deepseek_config.base_url
-                    config["api_key"] = deepseek_config.api_key or "EMPTY"
-                else:
-                    raise ValueError("未找到启用的DeepSeek配置")
-            except Exception as e:
-                raise ValueError(f"无法加载DeepSeek配置: {e}")
-        elif llm_provider == "google":
-            config["backend_url"] = "https://api.openai.com/v1"
+        config["deep_think_llm"] = llm_provider
+        config["quick_think_llm"] = llm_provider
 
         # 修复路径问题
         config["data_dir"] = str(project_root / "data")
@@ -161,50 +192,42 @@ def run_stock_analysis(stock_symbol, analysis_date, analysts, research_depth, ll
         os.makedirs(config["results_dir"], exist_ok=True)
         os.makedirs(config["data_cache_dir"], exist_ok=True)
 
-        # 添加路径验证
-        if not os.path.exists(config["data_dir"]):
-            raise FileNotFoundError(f"数据目录不存在: {config['data_dir']}")
-        if not os.path.exists(config["data_cache_dir"]):
-            raise FileNotFoundError(f"缓存目录不存在: {config['data_cache_dir']}")
-        print("=====str=========================================================================")
-        # 添加DeepSeek服务连接检查
-        # if llm_provider == "deepseek":
-        #     print("=====aaa=========================================================================")
-        #     try:
-        #         import requests
-        #         print("=====bbb=========================================================================")
-        #         health_check = requests.get(f"{config['backend_url']}/health", timeout=5)
-        #         if health_check.status_code != 200:
-        #             print("=====ccc=========================================================================")
-        #             raise ConnectionError(f"DeepSeek服务不可用: {health_check.text}")
-        #     except Exception as e:
-        #         print("=====ddd=========================================================================")
-        #         raise ConnectionError(f"无法连接DeepSeek服务: {str(e)}")
-     
+        # 加载 per-agent 模型配置
+        agent_models_cfg = load_agent_models()
+        agent_models = agent_models_cfg.get("agents", {})
+        default_provider = agent_models_cfg.get("default_provider", "deepseek")
+        default_model = agent_models_cfg.get("default_model", "deepseek-chat")
+
         print(f"使用配置: {config}")
+        print(f"研究员模型分配: {json.dumps(agent_models, ensure_ascii=False, indent=2)}")
         print(f"分析师列表: {analysts}")
         print(f"股票代码: {stock_symbol}")
-        print(f"分析日期: {analysis_date}")
 
         # 根据市场类型调整股票代码格式
         if market_type == "A股":
-            # A股代码不需要特殊处理，保持原样
             formatted_symbol = stock_symbol
             update_progress(f"准备分析A股: {formatted_symbol}")
         else:
-            # 美股代码转为大写
             formatted_symbol = stock_symbol.upper()
             update_progress(f"准备分析美股: {formatted_symbol}")
 
-        # 初始化交易图
+        # 初始化交易图（传入 per-agent 模型配置）
         update_progress("初始化分析引擎...")
-        graph = TradingAgentsGraph(analysts, config=config, debug=False)
+        graph = TradingAgentsGraph(
+            analysts,
+            config=config,
+            debug=False,
+            agent_models=agent_models,
+            default_provider=default_provider,
+            default_model=default_model,
+        )
 
-        # 执行分析
-        update_progress(f"开始分析 {formatted_symbol} 股票，这可能需要几分钟时间...")
-        state, decision = graph.propagate(formatted_symbol, analysis_date)
+        # 执行分析 — 进度由graph节点驱动
+        def graph_progress(msg):
+            update_progress(msg)
 
-        # 调试信息
+        state, decision = graph.propagate(formatted_symbol, analysis_date, progress_callback=graph_progress)
+
         print(f"🔍 [DEBUG] 分析完成，decision类型: {type(decision)}")
         print(f"🔍 [DEBUG] decision内容: {decision}")
 
@@ -213,15 +236,11 @@ def run_stock_analysis(stock_symbol, analysis_date, analysts, research_depth, ll
 
         # 提取风险评估数据
         risk_assessment = extract_risk_assessment(state)
-
-        # 将风险评估添加到状态中
         if risk_assessment:
             state['risk_assessment'] = risk_assessment
 
-        # 记录Token使用（实际使用量，这里使用估算值）
+        # 记录Token使用
         if TOKEN_TRACKING_ENABLED:
-            # 在实际应用中，这些值应该从LLM响应中获取
-            # 这里使用基于分析师数量和研究深度的估算
             actual_input_tokens = len(analysts) * (1500 if research_depth == "快速" else 2500 if research_depth == "标准" else 4000)
             actual_output_tokens = len(analysts) * (800 if research_depth == "快速" else 1200 if research_depth == "标准" else 2000)
 
@@ -252,37 +271,39 @@ def run_stock_analysis(stock_symbol, analysis_date, analysts, research_depth, ll
         }
 
         update_progress("✅ 分析成功完成！")
+        if _WF_STATE_ENABLED:
+            set_status("completed")
         return results
 
     except Exception as e:
-        # 打印详细错误信息用于调试
         print(f"真实分析失败，错误详情: {str(e)}")
         print(f"错误类型: {type(e).__name__}")
         import traceback
         print(f"完整错误堆栈: {traceback.format_exc()}")
 
-        # 如果真实分析失败，返回模拟数据用于演示
-        return generate_demo_results(stock_symbol, analysis_date, analysts, research_depth, llm_provider, llm_model, str(e))
+        if _WF_STATE_ENABLED:
+            set_status("error")
+        return generate_demo_results(stock_symbol, analysis_date, analysts, research_depth,
+                                     llm_provider, llm_model, str(e))
+
 
 def format_analysis_results(results):
     """格式化分析结果用于显示"""
-    
+
     if not results['success']:
         return {
             'error': results['error'],
             'success': False
         }
-    
+
     state = results['state']
     decision = results['decision']
 
-    # 提取关键信息
-    # decision 可能是字符串（如 "BUY", "SELL", "HOLD"）或字典
     if isinstance(decision, str):
         formatted_decision = {
             'action': decision.strip().upper(),
-            'confidence': 0.7,  # 默认置信度
-            'risk_score': 0.3,  # 默认风险分数
+            'confidence': 0.7,
+            'risk_score': 0.3,
             'target_price': 'N/A',
             'reasoning': f'基于AI分析，建议{decision.strip().upper()}'
         }
@@ -295,7 +316,6 @@ def format_analysis_results(results):
             'reasoning': decision.get('reasoning', '暂无分析推理')
         }
     else:
-        # 处理其他类型
         formatted_decision = {
             'action': 'HOLD',
             'confidence': 0.5,
@@ -303,24 +323,22 @@ def format_analysis_results(results):
             'target_price': 'N/A',
             'reasoning': f'分析结果: {str(decision)}'
         }
-    
-    # 格式化状态信息
+
     formatted_state = {}
-    
-    # 处理各个分析模块的结果
+
     analysis_keys = [
         'market_report',
-        'fundamentals_report', 
+        'fundamentals_report',
         'sentiment_report',
         'news_report',
         'risk_assessment',
         'investment_plan'
     ]
-    
+
     for key in analysis_keys:
         if key in state:
             formatted_state[key] = state[key]
-    
+
     return {
         'stock_symbol': results['stock_symbol'],
         'decision': formatted_decision,
@@ -330,48 +348,43 @@ def format_analysis_results(results):
             'analysis_date': results['analysis_date'],
             'analysts': results['analysts'],
             'research_depth': results['research_depth'],
-            'llm_provider': results.get('llm_provider', 'dashscope'),
+            'llm_provider': results.get('llm_provider', 'deepseek'),
             'llm_model': results['llm_model']
         }
     }
 
+
 def validate_analysis_params(stock_symbol, analysis_date, analysts, research_depth):
     """验证分析参数"""
-    
     errors = []
-    
-    # 验证股票代码
+
     if not stock_symbol or len(stock_symbol.strip()) == 0:
         errors.append("股票代码不能为空")
     elif len(stock_symbol.strip()) > 10:
         errors.append("股票代码长度不能超过10个字符")
-    
-    # 验证分析师列表
+
     if not analysts or len(analysts) == 0:
         errors.append("必须至少选择一个分析师")
-    
+
     valid_analysts = ['market', 'social', 'news', 'fundamentals']
     invalid_analysts = [a for a in analysts if a not in valid_analysts]
     if invalid_analysts:
         errors.append(f"无效的分析师类型: {', '.join(invalid_analysts)}")
-    
-    # 验证研究深度
+
     if not isinstance(research_depth, int) or research_depth < 1 or research_depth > 5:
         errors.append("研究深度必须是1-5之间的整数")
-    
-    # 验证分析日期
+
     try:
         from datetime import datetime
         datetime.strptime(analysis_date, '%Y-%m-%d')
     except ValueError:
         errors.append("分析日期格式无效，应为YYYY-MM-DD格式")
-    
+
     return len(errors) == 0, errors
+
 
 def get_supported_stocks():
     """获取支持的股票列表"""
-    
-    # 常见的美股股票代码
     popular_stocks = [
         {'symbol': 'AAPL', 'name': '苹果公司', 'sector': '科技'},
         {'symbol': 'MSFT', 'name': '微软', 'sector': '科技'},
@@ -386,17 +399,15 @@ def get_supported_stocks():
         {'symbol': 'SPY', 'name': 'S&P 500 ETF', 'sector': 'ETF'},
         {'symbol': 'QQQ', 'name': '纳斯达克100 ETF', 'sector': 'ETF'},
     ]
-    
     return popular_stocks
 
-def generate_demo_results(stock_symbol, analysis_date, analysts, research_depth, llm_provider, llm_model, error_msg):
-    """生成演示分析结果"""
 
+def generate_demo_results(stock_symbol, analysis_date, analysts, research_depth,
+                          llm_provider, llm_model, error_msg):
+    """生成演示分析结果"""
     import random
 
-    # 生成模拟决策
-    actions = ['BUY', 'HOLD', 'SELL']
-    action = random.choice(actions)
+    action = random.choice(['BUY', 'HOLD', 'SELL'])
 
     demo_decision = {
         'action': action,
@@ -418,7 +429,6 @@ def generate_demo_results(stock_symbol, analysis_date, analysts, research_depth,
         """
     }
 
-    # 生成模拟状态数据
     demo_state = {}
 
     if 'market' in analysts:
@@ -508,7 +518,6 @@ def generate_demo_results(stock_symbol, analysis_date, analysts, research_depth,
 *注意: 这是演示数据，实际分析需要配置API密钥*
         """
 
-    # 添加风险评估和投资建议
     demo_state['risk_assessment'] = f"""
 ## ⚠️ {stock_symbol} 风险评估报告
 

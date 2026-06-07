@@ -1,4 +1,4 @@
-# TradingAgents/graph/propagation.py
+ TradingAgents/graph/propagation.py
 
 from typing import Dict, Any
 from tradingagents.agents.utils.agent_states import (
@@ -29,14 +29,9 @@ class Propagator:
             "risk_debate_state": RiskDebateState(
                 {
                     "history": "",
-                    "risky_history": "",
-                    "safe_history": "",
-                    "neutral_history": "",
-                    "latest_speaker": "Start",  # 设置初始发言者
                     "current_risky_response": "",
                     "current_safe_response": "",
                     "current_neutral_response": "",
-                    "judge_decision": "",
                     "count": 0,
                 }
             ),
@@ -49,6 +44,6 @@ class Propagator:
     def get_graph_args(self) -> Dict[str, Any]:
         """Get arguments for the graph invocation."""
         return {
-            "stream_mode": "values",
+            "stream_mode": ["values", "updates"],
             "config": {"recursion_limit": self.max_recur_limit},
         }
